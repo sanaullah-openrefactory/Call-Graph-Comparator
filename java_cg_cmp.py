@@ -77,10 +77,6 @@ def kompare_callgraph(call_graph_a: str, call_graph_b: str) -> bool:
             
             normalized_calls.append(_call)
 
-        # print(f"Total entries: {len(calls)}")
-        # normalized_set = {json.dumps(d, sort_keys=True) for d in normalized_calls}
-        # print(f"Total normalized entries: {len(normalized_set)}")
-
         for call in normalized_calls:
             json_str = json.dumps(call, sort_keys=True)
             if json_str in seen:
@@ -103,12 +99,15 @@ def kompare_callgraph(call_graph_a: str, call_graph_b: str) -> bool:
             
     graph_a = load_graph(path=call_graph_a)
     graph_b = load_graph(path=call_graph_b)
+
+    duplicate_calls_a = "duplicate_calls_" + os.path.basename(call_graph_a)
+    duplicate_calls_b = "duplicate_calls_" + os.path.basename(call_graph_b)
     
     if graph_a.get("language") != graph_b.get("language"):
             print("Language mismatched. Are you sure?")
             return False, ""
     
-    potential_files = ["module_diff.json", "package_diff.json", "call_diff.json", "duplicate_calls_a.json", "duplicate_calls_b.json"]
+    potential_files = ["module_diff.json", "package_diff.json", "call_diff.json", duplicate_calls_a, duplicate_calls_b]
     for file in potential_files:
         if os.path.exists(file):
             os.remove(file)
@@ -117,12 +116,6 @@ def kompare_callgraph(call_graph_a: str, call_graph_b: str) -> bool:
     file_name = []
 
     for _, _ in zip(sorted(list(graph_a.keys())), sorted(list(graph_b.keys()))):
-        # if len(graph_a.get(key_a)) != len(graph_b.get(key_b)):
-        #     print(f"Length of '{key_a}' in first graph is {len(graph_a.get(key_a))}")
-        #     print(f"Length of '{key_b}' in first graph is {len(graph_b.get(key_b))}")
-        #     print(f"Length of '{key_a}' in first and second call graph mismatched. Are you sure?")
-        #     return False, ""
-        
         # check if modules are same
         modules_set_a = {json.dumps(d, sort_keys=True) for d in graph_a.get("modules", [])}
         modules_set_b = {json.dumps(d, sort_keys=True) for d in graph_b.get("modules", [])}
@@ -176,24 +169,22 @@ def kompare_callgraph(call_graph_a: str, call_graph_b: str) -> bool:
         print("Total calls in a", len(graph_a.get("calls")))
         print("Total calls in b", len(graph_b.get("calls")))
 
-        print("normalizing graph a")
         normalize_calls_a: set = normalize_calls(
             calls=graph_a.get("calls"),
             functions=graph_a.get("functions"),
             packages=graph_a.get("packages"),
             modules=graph_a.get("modules"),
-            file_name="duplicate_calls_a.json"
+            file_name=duplicate_calls_a
         )
-        print("normalizing graph a")
+        
+        print("Total calls in a after normalization", len(normalize_calls_a))
         normalize_calls_b: set = normalize_calls(
             calls=graph_b.get("calls"),
             functions=graph_b.get("functions"),
             packages=graph_b.get("packages"),
             modules=graph_b.get("modules"),
-            file_name="duplicate_calls_b.json"
+            file_name=duplicate_calls_b
         )
-        
-        print("Total calls in a after normalization", len(normalize_calls_a))
         print("Total calls in b after normalization", len(normalize_calls_b))
 
         if normalize_calls_a != normalize_calls_b:
